@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JPEG XL Toolkit</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:        #0b0b18;
+    --surface:   #12121f;
+    --card:      #1a1a2e;
+    --border:    #2a2a45;
+    --accent:    #7c4dff;
+    --accent2:   #00bcd4;
+    --green:     #00e676;
+    --yellow:    #ffea00;
+    --red:       #ff5252;
+    --text:      #e8e8f0;
+    --muted:     #8888aa;
+    --radius:    12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── header ── */
+  header {
+    background: linear-gradient(135deg, #1a0533 0%, #0d1b2a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ── tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 16px 32px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(124,77,255,.08); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(124,77,255,.1);
+  }
+  .tab-icon { font-size: 16px; }
+
+  /* ── layout ── */
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+  .col-span-2 { grid-column: span 2; }
+
+  /* ── drop zone ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,77,255,.05);
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .drop-icon { font-size: 36px; margin-bottom: 10px; }
+  .drop-text { font-size: 14px; color: var(--muted); }
+  .drop-text strong { color: var(--text); }
+  .drop-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .drop-filename {
+    font-size: 13px; color: var(--accent2); margin-top: 10px;
+    font-weight: 500;
+  }
+
+  /* ── sliders ── */
+  .slider-group { margin-bottom: 18px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .slider-label span:first-child { font-weight: 600; }
+  .slider-value {
+    background: rgba(124,77,255,.2);
+    color: var(--accent);
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(124,77,255,.2);
+    transition: box-shadow .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 6px rgba(124,77,255,.25);
+  }
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── toggle ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+  }
+  .toggle-label { font-size: 13px; font-weight: 600; }
+  .toggle-desc { font-size: 12px; color: var(--muted); }
+  .toggle {
+    position: relative; width: 44px; height: 24px; cursor: pointer;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--border);
+    border-radius: 12px;
+    transition: background .2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .2s;
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+  /* ── buttons ── */
+  .btn {
+    border: none; border-radius: 8px; padding: 11px 24px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: all .2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9c27b0);
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: #3a3a55; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 6px; }
+
+  /* ── stat cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    animation: fadeUp .3s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .stat-value {
+    font-size: 26px; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  /* ── comparison slider ── */
+  .comparison-wrap {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    user-select: none;
+    cursor: ew-resize;
+    background: #000;
+    max-height: 500px;
+  }
+  .comparison-wrap img {
+    display: block;
+    width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+  }
+  .comparison-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    /* clip-path updated by JS */
+  }
+  .comparison-overlay img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+  }
+  .comparison-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 3px;
+    background: #fff;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .comparison-handle {
+    position: absolute;
+    top: 50%;
+    width: 36px; height: 36px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 2px 12px rgba(0,0,0,.5);
+    pointer-events: none;
+    color: #333;
+  }
+  .comparison-label {
+    position: absolute;
+    top: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .label-before {
+    left: 10px;
+    background: rgba(0,0,0,.6);
+    color: var(--yellow);
+  }
+  .label-after {
+    right: 10px;
+    background: rgba(0,0,0,.6);
+    color: var(--green);
+  }
+
+  /* ── metric bars ── */
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .metric-name { font-size: 13px; font-weight: 600; width: 80px; flex-shrink: 0; }
+  .metric-bar-wrap { flex: 1; background: var(--border); border-radius: 4px; height: 8px; }
+  .metric-bar {
+    height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .6s cubic-bezier(.25,.46,.45,.94);
+  }
+  .metric-val { font-size: 13px; font-weight: 700; width: 130px; text-align: right; color: var(--accent2); }
+
+  /* ── loading spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 3px solid rgba(255,255,255,.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── error/success alerts ── */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 16px;
+    display: none;
+    animation: fadeUp .3s ease;
+  }
+  .alert-error { background: rgba(255,82,82,.12); border: 1px solid rgba(255,82,82,.3); color: #ff8a8a; }
+  .alert-success { background: rgba(0,230,118,.1); border: 1px solid rgba(0,230,118,.25); color: #69f0ae; }
+
+  /* ── select ── */
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 14px;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* ── chip group ── */
+  .chip-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .chip.active, .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,77,255,.1);
+  }
+
+  /* ── benchmark table ── */
+  .bench-table-wrap { overflow-x: auto; margin-top: 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  thead th {
+    background: var(--surface);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody td { padding: 9px 14px; }
+  .codec-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-jxl  { background: rgba(124,77,255,.2); color: #b39ddb; }
+  .badge-png  { background: rgba(0,188,212,.15); color: #80deea; }
+  .badge-webp { background: rgba(0,230,118,.15); color: #69f0ae; }
+  .badge-jpeg { background: rgba(255,234,0,.12); color: #fff59d; }
+
+  /* ── progress bar ── */
+  .progress-wrap { background: var(--border); border-radius: 4px; height: 6px; margin: 16px 0; display: none; }
+  .progress-bar {
+    height: 6px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width .3s;
+  }
+
+  /* ── responsive ── */
+  @media (max-width: 800px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .col-span-2 { grid-column: span 1; }
+    .tabs { padding: 12px 16px 0; overflow-x: auto; }
+    .main { padding: 20px 16px; }
+  }
+
+  .section-gap { margin-top: 20px; }
+  .text-muted { color: var(--muted); font-size: 13px; }
+  .flex-end { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .flex-gap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header>
+  <div class="logo-badge">JXL</div>
+  <div>
+    <h1>JPEG XL Toolkit</h1>
+    <p>Next-generation image compression — compress, analyze &amp; benchmark</p>
+  </div>
+</header>
+
+<!-- ═══════════════════════ TABS ═══════════════════════ -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('compress')">
+    <span class="tab-icon">🗜️</span> Compress
+  </button>
+  <button class="tab-btn" onclick="switchTab('decompress')">
+    <span class="tab-icon">📂</span> Decompress
+  </button>
+  <button class="tab-btn" onclick="switchTab('analyze')">
+    <span class="tab-icon">🔬</span> Analyze
+  </button>
+  <button class="tab-btn" onclick="switchTab('benchmark')">
+    <span class="tab-icon">📊</span> Benchmark
+  </button>
+</div>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<div class="main">
+
+<!-- ─────────────── COMPRESS PANEL ─────────────── -->
+<div id="panel-compress" class="panel active">
+  <div class="grid-2">
+
+    <!-- left: controls -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <div class="card">
+        <div class="card-title">📁 Image Input</div>
+        <div class="drop-zone" id="compress-drop">
+          <input type="file" id="compress-file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+          <div class="drop-icon">🖼️</div>
+          <div class="drop-text"><strong>Drop an image here</strong></div>
+          <div class="drop-hint">or click to browse · PNG, JPEG, WebP · max 50 MB</div>
+          <div class="drop-filename hidden" id="compress-fname"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Encoder Settings</div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Effort <span style="color:var(--muted);font-weight:400;font-size:12px">(speed vs quality)</span></span>
+            <span class="slider-value" id="effort-val">7</span>
+          </div>
+          <input type="range" id="effort-slider" min="1" max="9" step="1" value="7"
+                 oninput="document.getElementById('effort-val').textContent=this.value">
+          <div class="slider-ticks">
+            <span>1 (fastest)</span><span>3</span><span>5</span><span>7</span><span>9 (best)</span>
+          </div>
+        </div>
+
+        <div class="slider-group" id="distance-group">
+          <div class="slider-label">
+            <span>Distance <span style="color:var(--muted);font-weight:400;font-size:12px">(psychovisual quality)</span></span>
+            <span class="slider-value" id="distance-val">1.0</span>
+          </div>
+          <input type="range" id="distance-slider" min="0" max="15" step="0.1" value="1.0"
+                 oninput="document.getElementById('distance-val').textContent=parseFloat(this.value).toFixed(1)">
+          <div class="slider-ticks">
+            <span>0 (lossless)</span><span>1</span><span>4</span><span>8</span><span>15 (smallest)</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Lossless mode</div>
+            <div class="toggle-desc">Mathematically exact — ignores distance</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="lossless-toggle" onchange="toggleLossless(this)">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+
+        <div class="flex-end">
+          <button class="btn btn-primary" id="compress-btn" onclick="doCompress()">
+            <span id="compress-btn-text">🗜️ Compress</span>
+          </button>
+        </div>
+
+        <div class="alert alert-error" id="compress-error"></div>
+      </div>
+    </div>
+
+    <!-- right: results -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <div class="card" id="compress-results" style="display:none;">
+        <div class="card-title">📊 Results</div>
+
+        <div class="stat-grid" id="compress-stats"></div>
+
+        <hr class="divider">
+
+        <div class="card-title" style="margin-top:4px;">🖼️ Before / After — <span style="color:var(--muted);font-weight:400;text-transform:none;">drag to compare</span></div>
+        <div class="comparison-wrap" id="comparison-wrap">
+          <img id="original-img" alt="Original">
+          <div class="comparison-overlay" id="comparison-overlay">
+            <img id="recon-img" alt="Reconstructed">
+          </div>
+          <div class="comparison-line" id="comparison-line"></div>
+          <div class="comparison-handle" id="comparison-handle">⇔</div>
+          <div class="comparison-label label-before">Original</div>
+          <div class="comparison-label label-after">JXL</div>
+        </div>
+
+        <div class="flex-gap" style="margin-top:14px;">
+          <button class="btn btn-secondary btn-sm" id="download-jxl-btn" onclick="downloadFile('jxl')">
+            ⬇️ Download .jxl
+          </button>
+          <span class="text-muted" id="compress-jxl-size"></span>
+        </div>
+      </div>
+
+      <!-- placeholder when no result -->
+      <div class="card" id="compress-placeholder" style="text-align:center; padding: 60px 24px;">
+        <div style="font-size:48px; margin-bottom:12px;">🗜️</div>
+        <div style="color:var(--muted); font-size:14px;">Upload an image and hit <strong>Compress</strong> to see results here.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────── DECOMPRESS PANEL ─────────────── -->
+<div id="panel-decompress" class="panel">
+  <div class="grid-2">
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">📂 JXL File Input</div>
+        <div class="drop-zone" id="decomp-drop">
+          <input type="file" id="decomp-file" accept=".jxl">
+          <div class="drop-icon">📄</div>
+          <div class="drop-text"><strong>Drop a .jxl file here</strong></div>
+          <div class="drop-hint">or click to browse · .jxl only</div>
+          <div class="drop-filename hidden" id="decomp-fname"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Output Format</div>
+        <div class="flex-gap">
+          <select id="decomp-format">
+            <option value="PNG">PNG (lossless)</option>
+            <option value="JPEG">JPEG</option>
+            <option value="WEBP">WebP</option>
+          </select>
+          <button class="btn btn-primary" id="decomp-btn" onclick="doDecompress()">
+            <span id="decomp-btn-text">📂 Decompress</span>
+          </button>
+        </div>
+        <div class="alert alert-error" id="decomp-error"></div>
+      </div>
+    </div>
+
+    <div id="decomp-results" style="display:none;">
+      <div class="card" style="height:100%;">
+        <div class="card-title">🖼️ Decompressed Image</div>
+        <img id="decomp-preview" style="width:100%; border-radius:8px; border:1px solid var(--border); max-height:400px; object-fit:contain;">
+        <div class="stat-grid" id="decomp-stats" style="margin-top:16px;"></div>
+        <div class="flex-gap" style="margin-top:14px;">
+          <button class="btn btn-secondary btn-sm" id="decomp-download-btn">⬇️ Download</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="decomp-placeholder" style="text-align:center; padding: 60px 24px;">
+      <div style="font-size:48px; margin-bottom:12px;">📂</div>
+      <div style="color:var(--muted); font-size:14px;">Upload a .jxl file and hit <strong>Decompress</strong> to preview it here.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─────────────── ANALYZE PANEL ─────────────── -->
+<div id="panel-analyze" class="panel">
+  <div class="grid-2">
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">🖼️ Reference Image (Original)</div>
+        <div class="drop-zone" id="analyze-orig-drop">
+          <input type="file" id="analyze-orig-file" accept="image/*">
+          <div class="drop-icon">📸</div>
+          <div class="drop-text"><strong>Drop original image</strong></div>
+          <div class="drop-hint">PNG, JPEG, WebP</div>
+          <div class="drop-filename hidden" id="analyze-orig-fname"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Reconstructed Image (Compressed)</div>
+        <div class="drop-zone" id="analyze-recon-drop">
+          <input type="file" id="analyze-recon-file" accept="image/*">
+          <div class="drop-icon">🗜️</div>
+          <div class="drop-text"><strong>Drop reconstructed image</strong></div>
+          <div class="drop-hint">PNG, JPEG, WebP</div>
+          <div class="drop-filename hidden" id="analyze-recon-fname"></div>
+        </div>
+      </div>
+
+      <div class="flex-end">
+        <button class="btn btn-primary" id="analyze-btn" onclick="doAnalyze()">
+          <span id="analyze-btn-text">🔬 Analyze Quality</span>
+        </button>
+      </div>
+      <div class="alert alert-error" id="analyze-error"></div>
+    </div>
+
+    <div id="analyze-results" style="display:none;">
+      <div class="card" style="height:100%;">
+        <div class="card-title">📐 Quality Metrics</div>
+        <div id="analyze-metrics"></div>
+
+        <hr class="divider">
+        <div class="card-title" style="margin-top:0;">ℹ️ Metric Guide</div>
+        <div style="font-size:12px; color:var(--muted); line-height:1.7;">
+          <div><strong style="color:var(--text);">PSNR</strong> — Peak Signal-to-Noise Ratio. &gt;40 dB is excellent; ∞ means identical.</div>
+          <div><strong style="color:var(--text);">SSIM</strong> — Structural similarity (0–1). Values &gt;0.99 are visually near-perfect.</div>
+          <div><strong style="color:var(--text);">MS-SSIM</strong> — Multi-scale SSIM, more perceptually accurate than SSIM.</div>
+          <div><strong style="color:var(--text);">MAE</strong> — Mean Absolute Error per pixel (0–255).</div>
+          <div><strong style="color:var(--text);">MSE</strong> — Mean Squared Error (lower is better).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="analyze-placeholder" style="text-align:center; padding: 60px 24px;">
+      <div style="font-size:48px; margin-bottom:12px;">🔬</div>
+      <div style="color:var(--muted); font-size:14px;">Upload both images and hit <strong>Analyze Quality</strong> to see metrics.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─────────────── BENCHMARK PANEL ─────────────── -->
+<div id="panel-benchmark" class="panel">
+
+  <div class="grid-2">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">🖼️ Image to Benchmark</div>
+        <div class="drop-zone" id="bench-drop">
+          <input type="file" id="bench-file" accept="image/png,image/jpeg,image/webp">
+          <div class="drop-icon">📊</div>
+          <div class="drop-text"><strong>Drop an image here</strong></div>
+          <div class="drop-hint">PNG, JPEG, WebP · min 100×100 recommended</div>
+          <div class="drop-filename hidden" id="bench-fname"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Benchmark Config</div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>JXL Efforts to sweep</span>
+          </div>
+          <div class="chip-group" id="effort-chips">
+            <span class="chip" data-val="1" onclick="toggleChip(this,'effort-chips')">1</span>
+            <span class="chip active" data-val="3" onclick="toggleChip(this,'effort-chips')">3</span>
+            <span class="chip active" data-val="5" onclick="toggleChip(this,'effort-chips')">5</span>
+            <span class="chip active" data-val="7" onclick="toggleChip(this,'effort-chips')">7</span>
+            <span class="chip" data-val="9" onclick="toggleChip(this,'effort-chips')">9</span>
+          </div>
+        </div>
+
+        <div class="slider-group" style="margin-top:12px;">
+          <div class="slider-label"><span>JXL Distances to sweep</span></div>
+          <div class="chip-group" id="dist-chips">
+            <span class="chip" data-val="0.0" onclick="toggleChip(this,'dist-chips')">0.0</span>
+            <span class="chip active" data-val="0.5" onclick="toggleChip(this,'dist-chips')">0.5</span>
+            <span class="chip active" data-val="1.0" onclick="toggleChip(this,'dist-chips')">1.0</span>
+            <span class="chip active" data-val="2.0" onclick="toggleChip(this,'dist-chips')">2.0</span>
+            <span class="chip active" data-val="4.0" onclick="toggleChip(this,'dist-chips')">4.0</span>
+            <span class="chip" data-val="8.0" onclick="toggleChip(this,'dist-chips')">8.0</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Skip quality metrics</div>
+            <div class="toggle-desc">Faster run — no PSNR/SSIM computation</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="bench-no-quality">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+
+        <div class="flex-end">
+          <button class="btn btn-primary" id="bench-btn" onclick="doBenchmark()">
+            <span id="bench-btn-text">📊 Run Benchmark</span>
+          </button>
+        </div>
+
+        <div class="progress-wrap" id="bench-progress-wrap">
+          <div class="progress-bar" id="bench-progress-bar"></div>
+        </div>
+
+        <div class="alert alert-error" id="bench-error"></div>
+      </div>
+    </div>
+
+    <!-- charts column -->
+    <div id="bench-results" style="display:none; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">📉 File Size Comparison</div>
+        <canvas id="chart-size" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 PSNR vs File Size</div>
+        <canvas id="chart-quality" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="card" id="bench-placeholder" style="text-align:center; padding: 60px 24px;">
+      <div style="font-size:48px; margin-bottom:12px;">📊</div>
+      <div style="color:var(--muted); font-size:14px;">Upload an image and hit <strong>Run Benchmark</strong> to see charts and comparison table.</div>
+    </div>
+  </div>
+
+  <!-- table below (full width) -->
+  <div class="card section-gap" id="bench-table-card" style="display:none;">
+    <div class="card-title">📋 Full Results Table</div>
+    <div class="bench-table-wrap">
+      <table id="bench-table">
+        <thead>
+          <tr>
+            <th>Codec</th><th>Variant</th><th>Size</th>
+            <th>Ratio</th><th>Saved %</th>
+            <th>Enc ms</th><th>Dec ms</th>
+            <th>PSNR dB</th><th>SSIM</th><th>MS-SSIM</th>
+          </tr>
+        </thead>
+        <tbody id="bench-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════ SCRIPTS ═══════════════════════ -->
+<script>
+// ─── tab switching ────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ─── drop zone setup ─────────────────────────────────────
+function setupDrop(dropId, inputId, fnameId) {
+  const zone = document.getElementById(dropId);
+  const inp  = document.getElementById(inputId);
+  const fname = document.getElementById(fnameId);
+
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    inp.files = dt.files;
+    showFname(fname, file.name);
+  });
+  inp.addEventListener('change', () => {
+    if (inp.files[0]) showFname(fname, inp.files[0].name);
+  });
+}
+
+function showFname(el, name) {
+  el.textContent = '📎 ' + name;
+  el.classList.remove('hidden');
+}
+
+setupDrop('compress-drop',     'compress-file',      'compress-fname');
+setupDrop('decomp-drop',       'decomp-file',        'decomp-fname');
+setupDrop('analyze-orig-drop', 'analyze-orig-file',  'analyze-orig-fname');
+setupDrop('analyze-recon-drop','analyze-recon-file', 'analyze-recon-fname');
+setupDrop('bench-drop',        'bench-file',         'bench-fname');
+
+// ─── lossless toggle ────────────────────────────────────
+function toggleLossless(cb) {
+  const grp = document.getElementById('distance-group');
+  grp.style.opacity = cb.checked ? '0.35' : '1';
+  grp.style.pointerEvents = cb.checked ? 'none' : '';
+}
+
+// ─── loading state helpers ───────────────────────────────
+function setBtnLoading(btnId, textId, loading) {
+  const btn = document.getElementById(btnId);
+  const txt = document.getElementById(textId);
+  btn.disabled = loading;
+  if (loading) {
+    txt.innerHTML = '<span class="spinner"></span> Working…';
+  }
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠️ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideError(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function fmtNum(n, digits=1) {
+  return (Math.round(n * Math.pow(10,digits)) / Math.pow(10,digits)).toFixed(digits);
+}
+
+// ─── COMPRESS ─────────────────────────────────────────────
+let _jxlToken = null;
+
+async function doCompress() {
+  const file = document.getElementById('compress-file').files[0];
+  if (!file) { showError('compress-error', 'Please select an image first.'); return; }
+  hideError('compress-error');
+  setBtnLoading('compress-btn','compress-btn-text', true);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('effort',   document.getElementById('effort-slider').value);
+  fd.append('distance', document.getElementById('distance-slider').value);
+  fd.append('lossless', document.getElementById('lossless-toggle').checked);
+
+  try {
+    const r = await fetch('/api/compress', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.error) { showError('compress-error', d.error); return; }
+    renderCompressResults(d);
+  } catch(e) {
+    showError('compress-error', e.message);
+  } finally {
+    document.getElementById('compress-btn-text').textContent = '🗜️ Compress';
+    document.getElementById('compress-btn').disabled = false;
+  }
+}
+
+function renderCompressResults(d) {
+  _jxlToken = d.jxl_token;
+  document.getElementById('compress-placeholder').style.display = 'none';
+  const res = document.getElementById('compress-results');
+  res.style.display = 'block';
+
+  // stat cards
+  document.getElementById('compress-stats').innerHTML = `
+    <div class="stat-card" style="animation-delay:.0s">
+      <div class="stat-value">${fmtNum(d.compression_ratio)}×</div>
+      <div class="stat-label">Compression Ratio</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.07s">
+      <div class="stat-value">${fmtNum(d.size_reduction_pct)}%</div>
+      <div class="stat-label">Size Saved</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.14s">
+      <div class="stat-value" style="font-size:18px">${d.original_size_fmt}</div>
+      <div class="stat-label">Original</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.21s">
+      <div class="stat-value" style="font-size:18px">${d.compressed_size_fmt}</div>
+      <div class="stat-label">JXL Size</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.28s">
+      <div class="stat-value" style="font-size:18px">${fmtNum(d.encode_time_ms, 0)} ms</div>
+      <div class="stat-label">Encode Time</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.35s">
+      <div class="stat-value" style="font-size:16px">${d.lossless ? 'Lossless' : 'dist ' + fmtNum(d.distance,1)}</div>
+      <div class="stat-label">Mode · Effort ${d.effort}</div>
+    </div>
+  `;
+
+  // comparison images
+  document.getElementById('original-img').src = d.original_b64;
+  document.getElementById('recon-img').src     = d.recon_b64;
+  document.getElementById('compress-jxl-size').textContent = d.compressed_size_fmt;
+
+  initComparison();
+}
+
+function downloadFile(type) {
+  if (type === 'jxl' && _jxlToken) {
+    window.location = '/api/download/' + _jxlToken;
+  }
+}
+
+// ─── COMPARISON SLIDER ────────────────────────────────────
+let _cmpDragging = false;
+let _cmpMoveH = null;
+let _cmpUpH   = null;
+
+function initComparison() {
+  const wrap    = document.getElementById('comparison-wrap');
+  const overlay = document.getElementById('comparison-overlay');
+  const line    = document.getElementById('comparison-line');
+  const handle  = document.getElementById('comparison-handle');
+
+  // remove stale global listeners from previous compress run
+  if (_cmpMoveH) document.removeEventListener('mousemove', _cmpMoveH);
+  if (_cmpUpH)   document.removeEventListener('mouseup',   _cmpUpH);
+
+  function setPos(x) {
+    const rect = wrap.getBoundingClientRect();
+    const pct  = Math.max(2, Math.min(98, (x - rect.left) / rect.width * 100));
+    // overlay spans full width; clip-path hides the right portion
+    overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    line.style.left   = pct + '%';
+    handle.style.left = pct + '%';
+  }
+
+  // set to 50% once the base image has rendered dimensions
+  const origImg = document.getElementById('original-img');
+  const center = () => setPos(wrap.getBoundingClientRect().left + wrap.offsetWidth / 2);
+  if (origImg.complete) { center(); } else { origImg.onload = center; }
+
+  wrap.addEventListener('mousedown', e => {
+    _cmpDragging = true;
+    setPos(e.clientX);
+    e.preventDefault();
+  });
+  wrap.addEventListener('touchstart', e => {
+    _cmpDragging = true;
+    setPos(e.touches[0].clientX);
+  }, { passive: true });
+
+  _cmpMoveH = e => { if (_cmpDragging) setPos(e.clientX); };
+  _cmpUpH   = ()  => { _cmpDragging = false; };
+
+  document.addEventListener('mousemove', _cmpMoveH);
+  document.addEventListener('mouseup',   _cmpUpH);
+  document.addEventListener('touchmove', e => { if (_cmpDragging) setPos(e.touches[0].clientX); }, { passive: true });
+  document.addEventListener('touchend',  () => { _cmpDragging = false; });
+}
+
+// ─── DECOMPRESS ──────────────────────────────────────────
+let _decompToken = null;
+
+async function doDecompress() {
+  const file = document.getElementById('decomp-file').files[0];
+  if (!file) { showError('decomp-error', 'Please select a .jxl file first.'); return; }
+  hideError('decomp-error');
+  setBtnLoading('decomp-btn','decomp-btn-text', true);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('format', document.getElementById('decomp-format').value);
+
+  try {
+    const r = await fetch('/api/decompress', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.error) { showError('decomp-error', d.error); return; }
+    renderDecompResults(d);
+  } catch(e) {
+    showError('decomp-error', e.message);
+  } finally {
+    document.getElementById('decomp-btn-text').textContent = '📂 Decompress';
+    document.getElementById('decomp-btn').disabled = false;
+  }
+}
+
+function renderDecompResults(d) {
+  _decompToken = d.download_token;
+  document.getElementById('decomp-placeholder').style.display = 'none';
+  const res = document.getElementById('decomp-results');
+  res.style.display = 'block';
+
+  document.getElementById('decomp-preview').src = d.image_b64;
+  document.getElementById('decomp-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-value" style="font-size:16px">${d.width}×${d.height}</div><div class="stat-label">Resolution</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:18px">${d.mode}</div><div class="stat-label">Color Mode</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:18px">${d.jxl_size_fmt}</div><div class="stat-label">JXL Input</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:18px">${d.output_size_fmt}</div><div class="stat-label">${d.format} Output</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:18px">${fmtNum(d.decode_time_ms,0)} ms</div><div class="stat-label">Decode Time</div></div>
+  `;
+  document.getElementById('decomp-download-btn').onclick = () => { window.location = '/api/download/' + _decompToken; };
+}
+
+// ─── ANALYZE ─────────────────────────────────────────────
+async function doAnalyze() {
+  const f1 = document.getElementById('analyze-orig-file').files[0];
+  const f2 = document.getElementById('analyze-recon-file').files[0];
+  if (!f1 || !f2) { showError('analyze-error', 'Please upload both images.'); return; }
+  hideError('analyze-error');
+  setBtnLoading('analyze-btn','analyze-btn-text', true);
+
+  const fd = new FormData();
+  fd.append('original', f1);
+  fd.append('reconstructed', f2);
+
+  try {
+    const r = await fetch('/api/analyze', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.error) { showError('analyze-error', d.error); return; }
+    renderAnalyzeResults(d);
+  } catch(e) {
+    showError('analyze-error', e.message);
+  } finally {
+    document.getElementById('analyze-btn-text').textContent = '🔬 Analyze Quality';
+    document.getElementById('analyze-btn').disabled = false;
+  }
+}
+
+function metricBar(name, val, max, label, delay) {
+  const pct = Math.min(100, (val / max) * 100);
+  return `
+    <div class="metric-row" style="animation: fadeUp .3s ease ${delay}s both">
+      <div class="metric-name">${name}</div>
+      <div class="metric-bar-wrap">
+        <div class="metric-bar" style="width:${pct}%"></div>
+      </div>
+      <div class="metric-val">${label}</div>
+    </div>`;
+}
+
+function renderAnalyzeResults(d) {
+  document.getElementById('analyze-placeholder').style.display = 'none';
+  document.getElementById('analyze-results').style.display = 'block';
+
+  const psnrPct = d.psnr ? Math.min(100, (d.psnr / 60) * 100) : 100;
+  let html = `<div style="font-size:22px; font-weight:800; margin-bottom:20px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+    ${d.psnr_label}
+  </div>`;
+
+  html += metricBar('PSNR',    d.psnr ?? 60,   60,   d.psnr_label,          0.0);
+  html += metricBar('SSIM',    d.ssim,          1,    d.ssim.toFixed(6),     0.1);
+  html += metricBar('MS-SSIM', d.ms_ssim,       1,    d.ms_ssim.toFixed(6),  0.2);
+  html += metricBar('MAE',     255 - d.mae,     255,  d.mae.toFixed(4) + ' px', 0.3);
+  html += metricBar('MSE',     65025 - d.mse,   65025,d.mse.toFixed(4),      0.4);
+
+  document.getElementById('analyze-metrics').innerHTML = html;
+}
+
+// ─── BENCHMARK ────────────────────────────────────────────
+function toggleChip(el, groupId) {
+  el.classList.toggle('active');
+}
+
+function getChipValues(groupId) {
+  return Array.from(
+    document.querySelectorAll(`#${groupId} .chip.active`)
+  ).map(c => c.dataset.val).join(',');
+}
+
+let sizeChart = null, qualChart = null;
+
+async function doBenchmark() {
+  const file = document.getElementById('bench-file').files[0];
+  if (!file) { showError('bench-error', 'Please select an image first.'); return; }
+
+  const efforts = getChipValues('effort-chips');
+  const dists   = getChipValues('dist-chips');
+  if (!efforts || !dists) { showError('bench-error', 'Select at least one effort and one distance.'); return; }
+
+  hideError('bench-error');
+  setBtnLoading('bench-btn','bench-btn-text', true);
+
+  // fake progress animation
+  const bar = document.getElementById('bench-progress-bar');
+  const barWrap = document.getElementById('bench-progress-wrap');
+  barWrap.style.display = 'block';
+  bar.style.width = '0%';
+  let prog = 0;
+  const progInterval = setInterval(() => {
+    prog = Math.min(85, prog + Math.random() * 8);
+    bar.style.width = prog + '%';
+  }, 400);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('efforts', efforts);
+  fd.append('distances', dists);
+  fd.append('no_quality', document.getElementById('bench-no-quality').checked);
+
+  try {
+    const r = await fetch('/api/benchmark', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.error) { showError('bench-error', d.error); return; }
+    bar.style.width = '100%';
+    setTimeout(() => { barWrap.style.display = 'none'; }, 500);
+    renderBenchResults(d.entries);
+  } catch(e) {
+    showError('bench-error', e.message);
+  } finally {
+    clearInterval(progInterval);
+    document.getElementById('bench-btn-text').textContent = '📊 Run Benchmark';
+    document.getElementById('bench-btn').disabled = false;
+  }
+}
+
+const CODEC_COLORS = {
+  'JXL':  { border: '#7c4dff', bg: 'rgba(124,77,255,.55)' },
+  'PNG':  { border: '#00bcd4', bg: 'rgba(0,188,212,.55)'  },
+  'WebP': { border: '#00e676', bg: 'rgba(0,230,118,.55)'  },
+  'JPEG': { border: '#ffea00', bg: 'rgba(255,234,0,.55)'  },
+};
+
+function codecBadge(c) {
+  const cls = { JXL:'badge-jxl', PNG:'badge-png', WebP:'badge-webp', JPEG:'badge-jpeg' }[c] || '';
+  return `<span class="codec-badge ${cls}">${c}</span>`;
+}
+
+function renderBenchResults(entries) {
+  document.getElementById('bench-placeholder').style.display = 'none';
+  document.getElementById('bench-results').style.display = 'flex';
+  document.getElementById('bench-table-card').style.display = 'block';
+
+  // ── table ──
+  const tbody = document.getElementById('bench-tbody');
+  tbody.innerHTML = entries.map(e => {
+    const q = e.quality_metrics || {};
+    const psnr = q.psnr_db != null ? (q.psnr_db === 'inf' ? '∞' : parseFloat(q.psnr_db).toFixed(2)) : '—';
+    const ssim  = q.ssim   != null ? parseFloat(q.ssim).toFixed(4)    : '—';
+    const mssim = q.ms_ssim!= null ? parseFloat(q.ms_ssim).toFixed(4) : '—';
+    const kb = (e.encoded_size / 1024).toFixed(1);
+    return `<tr>
+      <td>${codecBadge(e.codec)}</td>
+      <td style="color:var(--muted)">${e.variant}</td>
+      <td>${kb} KB</td>
+      <td style="color:var(--green)">${e.compression_ratio.toFixed(2)}×</td>
+      <td style="color:var(--green)">${e.size_reduction_pct.toFixed(1)}%</td>
+      <td>${e.encode_time_ms.toFixed(1)}</td>
+      <td>${e.decode_time_ms.toFixed(1)}</td>
+      <td>${psnr}</td>
+      <td>${ssim}</td>
+      <td>${mssim}</td>
+    </tr>`;
+  }).join('');
+
+  // ── size chart ──
+  if (sizeChart) sizeChart.destroy();
+  const sizeCtx = document.getElementById('chart-size').getContext('2d');
+
+  const labels = entries.map(e => `${e.codec}\n${e.variant}`);
+  const datasets = [];
+
+  ['JXL','PNG','WebP','JPEG'].forEach(codec => {
+    const subset = entries.filter(e => e.codec === codec);
+    if (!subset.length) return;
+    const c = CODEC_COLORS[codec];
+    datasets.push({
+      label: codec,
+      data: entries.map(e => e.codec === codec ? (e.encoded_size / 1024).toFixed(1) : null),
+      backgroundColor: c.bg,
+      borderColor: c.border,
+      borderWidth: 1,
+      borderRadius: 4,
+    });
+  });
+
+  sizeChart = new Chart(sizeCtx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: '#8888aa', font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw} KB` } }
+      },
+      scales: {
+        x: { ticks: { color: '#8888aa', font: { size: 10 }, maxRotation: 50 }, grid: { color: 'rgba(255,255,255,.05)' } },
+        y: { ticks: { color: '#8888aa', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,.05)' }, title: { display: true, text: 'Size (KB)', color: '#8888aa' } }
+      }
+    }
+  });
+
+  // ── quality scatter ──
+  if (qualChart) qualChart.destroy();
+  const qualCtx = document.getElementById('chart-quality').getContext('2d');
+
+  const qDatasets = [];
+  ['JXL','PNG','WebP','JPEG'].forEach(codec => {
+    const subset = entries.filter(e => e.codec === codec && e.quality_metrics && e.quality_metrics.psnr_db != null && e.quality_metrics.psnr_db !== 'inf');
+    if (!subset.length) return;
+    const c = CODEC_COLORS[codec];
+    qDatasets.push({
+      label: codec,
+      data: subset.map(e => ({
+        x: (e.encoded_size / 1024).toFixed(1),
+        y: parseFloat(e.quality_metrics.psnr_db).toFixed(2),
+        v: e.variant,
+      })),
+      backgroundColor: c.bg,
+      borderColor: c.border,
+      pointRadius: 6,
+      pointHoverRadius: 9,
+    });
+  });
+
+  if (qDatasets.length) {
+    qualChart = new Chart(qualCtx, {
+      type: 'scatter',
+      data: { datasets: qDatasets },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#8888aa', font: { size: 11 } } },
+          tooltip: { callbacks: {
+            label: ctx => `${ctx.dataset.label} (${ctx.raw.v}): ${ctx.raw.y} dB @ ${ctx.raw.x} KB`
+          }}
+        },
+        scales: {
+          x: { ticks: { color: '#8888aa' }, grid: { color: 'rgba(255,255,255,.05)' }, title: { display: true, text: 'Size (KB)', color: '#8888aa' } },
+          y: { ticks: { color: '#8888aa' }, grid: { color: 'rgba(255,255,255,.05)' }, title: { display: true, text: 'PSNR (dB)', color: '#8888aa' } },
+        }
+      }
+    });
+  } else {
+    document.getElementById('chart-quality').parentElement.innerHTML +=
+      '<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0;">Enable quality metrics to see this chart.</p>';
+  }
+}
+</script>
+</body>
+</html>
